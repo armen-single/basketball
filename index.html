@@ -671,4 +671,65 @@ function draw() {
   ctx.beginPath();
   ctx.moveTo(hoop.x + hoop.r + 8, hoop.y);
   ctx.lineTo(hoop.x + hoop.r + 8, H - 40);
-  ctx.st
+  function drawHoop() {
+  const court = COURTS[save.court];
+  ctx.strokeStyle = '#666';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(hoop.x + hoop.r + 8, hoop.y);
+  ctx.lineTo(hoop.x + hoop.r + 8, H - 40);
+  ctx.stroke();
+
+  ctx.strokeStyle = court.rim;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(hoop.x, hoop.y, hoop.r, 6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 1.5;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(hoop.x + i * (hoop.r / 3), hoop.y + 4);
+    ctx.lineTo(hoop.x + i * (hoop.r / 4), hoop.y + 32);
+    ctx.stroke();
+  }
+  for (let j = 1; j <= 3; j++) {
+    ctx.beginPath();
+    ctx.moveTo(hoop.x - hoop.r * (1 - j * 0.15), hoop.y + j * 9);
+    ctx.lineTo(hoop.x + hoop.r * (1 - j * 0.15), hoop.y + j * 9);
+    ctx.stroke();
+  }
+}
+
+function draw() {
+  const court = COURTS[save.court];
+  drawBackground(save.court);
+
+  ctx.fillStyle = court.floor;
+  ctx.fillRect(0, H - 40, W, 40);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 20); ctx.lineTo(W, H - 20);
+  ctx.stroke();
+
+  drawHoop();
+  drawPlayer();
+  drawBall();
+  drawConfetti();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+setHoop();
+resetBall();
+loop();
+ </script>
+</body>
+</html>
