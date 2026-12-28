@@ -36,7 +36,6 @@
   .score-list .pts { text-align: right; }
   input { padding: 12px; border-radius: 8px; border: none; font-size: 18px; text-align: center; width: 220px; margin: 10px; }
   .preview { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto 6px; border: 2px solid #000; }
-  .welcome-text { font-size: 16px; margin-bottom: 10px; opacity: 0.9; }
   #shopQuick { position: fixed; bottom: 15px; left: 15px; z-index: 6; }
   #loading { position: fixed; inset: 0; background: #0B1026; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
   #loading h1 { font-size: 42px; margin-bottom: 10px; }
@@ -57,14 +56,6 @@
   <button class="yellow" onclick="startFromLoading()">Начать игру</button>
 </div>
 
-<div id="register" class="screen hidden">
-  <h1>🏀 Добро пожаловать!</h1>
-  <p class="welcome-text">Введи своё имя для таблицы лидеров</p>
-  <input id="regName" maxlength="12" placeholder="Имя">
-  <br>
-  <button class="green" onclick="doRegister()">Начать играть</button>
-</div>
-
 <div id="menu" class="screen hidden">
   <h1>🏀 Баскетбол</h1>
   <p class="welcome-text">Привет, <b id="helloName">Игрок</b>!</p>
@@ -76,7 +67,7 @@
 </div>
 
 <div id="gameover" class="screen hidden">
-  <h1 id="goTitle">Игра окончена!</h1>
+  <h1>Игра окончена!</h1>
   <p style="font-size: 22px; margin: 10px;">Твой счёт: <b id="goScore">0</b></p>
   <p style="margin: 10px; opacity: 0.8;">Рекорд: <b id="goBest">0</b></p>
   <div id="saveScoreBlock">
@@ -107,7 +98,7 @@ const ctx = canvas.getContext('2d');
 let W, H;
 function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
 resize();const save = {
-  playerName: '', totalScore: 0, bestScore: 0, coins: 0,
+  playerName: 'Игрок', totalScore: 0, bestScore: 0, coins: 0,
   ball: 'basket', court: 'park', leaders: [],
   unlocked: { basket: true, football: false, beach: false }
 };
@@ -141,11 +132,20 @@ const COURTS = {
   night: { name: 'Ночь', sky: '#0B1026', floor: '#1a1a2e', rim: '#FFD700' }
 };
 
+// Земля выше — 90px от низа
+const GROUND = 90;
+function groundY() { return H - GROUND; }
+
 const hoop = { x: 0, y: 0, r: 35 };
-function setHoop() { hoop.x = W - 90; hoop.y = H * 0.25; hoop.r = Math.min(35, W * 0.06); }
+function setHoop() { hoop.x = W - 90; hoop.y = H * 0.32; hoop.r = Math.min(35, W * 0.06); }
 
 let ball = { x: 0, y: 0, r: 18, vx: 0, vy: 0, flying: false };
-function resetBall() { ball.x = W * 0.15; ball.y = H * 0.55; ball.r = Math.min(18, W * 0.035); ball.vx = 0; ball.vy = 0; ball.flying = false; }
+function resetBall() {
+  ball.x = W * 0.15;
+  ball.r = Math.min(18, W * 0.035);
+  ball.y = groundY() - 70; // уровень рук человечка
+  ball.vx = 0; ball.vy = 0; ball.flying = false;
+}
 
 const gravity = 0.5;
 let score = 0, mode = 'menu', currentMode = 'match', timeLeft = 80, timerInterval = null, confetti = [], scoreSaved = false;
@@ -157,7 +157,6 @@ const menuEl = document.getElementById('menu');
 const goEl = document.getElementById('gameover');
 const shopEl = document.getElementById('shop');
 const leadersEl = document.getElementById('leaders');
-const registerEl = document.getElementById('register');
 const backBtn = document.getElementById('backBtn');
 const shopQuick = document.getElementById('shopQuick');
 const loadingEl = document.getElementById('loading');
@@ -176,6 +175,7 @@ function onUp(e) {
   ball.vy = (aimStart.y - aimEnd.y) * 0.18;
   ball.flying = true;
   player.throwAnim = 12;
+  scoredThisThrow = false; // сбрасываем на новом броске!
 }
 canvas.addEventListener('mousedown', onDown);
 canvas.addEventListener('mousemove', onMove);
@@ -190,7 +190,7 @@ window.addEventListener('resize', () => { resize(); setHoop(); if (!ball.flying)
     const t = player.throwAnim / 12;
     player.jumpY = Math.sin(t * Math.PI) * 18;
   } else player.jumpY = 0;
-  player.y = H - 40;
+  player.y = groundY();
 }
 
 function drawPlayer() {
@@ -230,22 +230,17 @@ function drawConfetti() {
 
 function startFromLoading() {
   loadingEl.classList.add('hidden');
-  if (save.playerName) showMenu(); else showRegister();
-}
-function showRegister() { registerEl.classList.remove('hidden'); menuEl.classList.add('hidden'); }
-function doRegister() {
-  const name = document.getElementById('regName').value.trim();
-  if (!name || name.length < 2) { alert('Введи имя (минимум 2 символа)'); return; }
-  save.playerName = name; writeSave(); registerEl.classList.add('hidden'); showMenu();
+  if (!save.playerName) save.playerName = 'Игрок';
+  showMenu(); // регистрация убрана
 }
 function showMenu() {
   mode = 'menu';
-  menuEl.classList.remove('hidden'); goEl.classList.add('hidden'); shopEl.classList.add('hidden'); leadersEl.classList.add('hidden'); registerEl.classList.add('hidden');
+  menuEl.classList.remove('hidden'); goEl.classList.add('hidden'); shopEl.classList.add('hidden'); leadersEl.classList.add('hidden');
   hudEl.classList.add('hidden'); timerEl.classList.add('hidden'); coinsEl.classList.add('hidden'); backBtn.classList.add('hidden');
   shopQuick.classList.remove('hidden');
   document.getElementById('helloName').textContent = save.playerName;
   updateBest();
-                              }function startGame(m) {
+                                             }function startGame(m) {
   currentMode = m; mode = 'play'; score = 0; timeLeft = 80; confetti = []; scoreSaved = false;
   menuEl.classList.add('hidden'); goEl.classList.add('hidden'); shopEl.classList.add('hidden'); leadersEl.classList.add('hidden'); shopQuick.classList.add('hidden');
   hudEl.classList.remove('hidden'); coinsEl.classList.remove('hidden'); hudEl.textContent = 'Счёт: 0'; updateCoinsUI();
@@ -321,18 +316,18 @@ function openLeaders() {
   }).join('');
 }
 function closeLeaders() { leadersEl.classList.add('hidden'); menuEl.classList.remove('hidden'); shopQuick.classList.remove('hidden'); }
-function updateBest() { document.getElementById('bestScore').textContent = save.bestScore; }function update() 
-{
+function updateBest() { document.getElementById('bestScore').textContent = save.bestScore; }function update() {
   if (mode !== 'play') return;
   updatePlayer();
   if (ball.flying) {
     ball.vy += gravity; ball.x += ball.vx; ball.y += ball.vy;
-    const floor = H - 40;
+    const floor = groundY();
     if (ball.y > floor - ball.r) { ball.y = floor - ball.r; ball.vy *= -0.55; ball.vx *= 0.8; }
     if (ball.x < ball.r) { ball.x = ball.r; ball.vx *= -0.7; }
     if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx *= -0.7; }
     const dxh = ball.x - hoop.x, dyh = ball.y - hoop.y;
-    if (!scoredThisThrow && Math.abs(dxh) < hoop.r * 0.8 && dyh > -5 && dyh < 25 && ball.vy > 0) {
+    // расширенная зона попадания
+    if (!scoredThisThrow && Math.abs(dxh) < hoop.r * 1.0 && dyh > -15 && dyh < 35 && ball.vy > 0) {
       score++; save.coins++; writeSave(); updateCoinsUI();
       hudEl.textContent = 'Счёт: ' + score;
       spawnConfetti(hoop.x, hoop.y);
@@ -352,17 +347,62 @@ function drawBackground(court) {
   } else if (court === 'stadium') {
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3A70B5'); g.addColorStop(1, '#87CEEB');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#555'; ctx.fillRect(0, H * 0.6, W, H * 0.1);
-    for (let i = 0; i < 60; i++) { ctx.fillStyle = ['#FF4500','#FFD700','#32CD32','#1E90FF'][i % 4]; ctx.fillRect((i * 23) % W, H * 0.6 + 8 + (i % 3) * 8, 6, 6); }
+    ctx.fillStyle = '#555'; ctx.fillRect(0, H * 0.55, W, H * 0.1);
+    for (let i = 0; i < 60; i++) { ctx.fillStyle = ['#FF4500','#FFD700','#32CD32','#1E90FF'][i % 4]; ctx.fillRect((i * 23) % W, H * 0.55 + 8 + (i % 3) * 8, 6, 6); }
   } else {
+    // небо
     ctx.fillStyle = '#87CEEB'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#FFD700'; ctx.beginPath(); ctx.arc(W * 0.85, H * 0.12, 35, 0, Math.PI * 2); ctx.fill();
+    // облака
+    drawCloud(W * 0.2, H * 0.12, 1);
+    drawCloud(W * 0.55, H * 0.18, 0.8);
+    drawCloud(W * 0.35, H * 0.28, 0.6);
+    // солнце + лучи
+    const sx = W * 0.85, sy = H * 0.12, sr = 35;
+    ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 4;
+    for (let i = 0; i < 12; i++) {
+      const a = i * (Math.PI * 2 / 12);
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(a) * (sr + 8), sy + Math.sin(a) * (sr + 8));
+      ctx.lineTo(sx + Math.cos(a) * (sr + 26), sy + Math.sin(a) * (sr + 26));
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#FFD700'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+    // деревья — стволы до земли
+    const gy = groundY();
     for (let i = 0; i < 5; i++) {
       const tx = (i + 1) * (W / 6);
-      ctx.fillStyle = '#2E8B57'; ctx.beginPath(); ctx.arc(tx, H * 0.55, 25, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#8B4513'; ctx.fillRect(tx - 5, H * 0.55, 10, H * 0.1);
+      ctx.fillStyle = '#8B4513'; ctx.fillRect(tx - 6, H * 0.42, 12, gy - H * 0.42);
+      ctx.fillStyle = '#2E8B57'; ctx.beginPath(); ctx.arc(tx, H * 0.42, 28, 0, Math.PI * 2); ctx.fill();
     }
   }
+}
+
+function drawCloud(x, y, s) {
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
+  ctx.arc(x + 26 * s, y - 6 * s, 26 * s, 0, Math.PI * 2);
+  ctx.arc(x + 56 * s, y, 20 * s, 0, Math.PI * 2);
+  ctx.arc(x + 28 * s, y + 10 * s, 24 * s, 0, Math.PI * 2);
+  ctx.fill();
+                                    }function drawTrajectory() {
+  if (!aiming || mode !== 'play' || ball.flying) return;
+  // симуляция полёта
+  let sx = ball.x, sy = ball.y;
+  let vx = (aimStart.x - aimEnd.x) * 0.18;
+  let vy = (aimStart.y - aimEnd.y) * 0.18;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  for (let i = 0; i < 30; i++) {
+    vy += gravity; sx += vx; sy += vy;
+    if (i % 2 === 0) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (sy > groundY() - ball.r) break;
+  }
+  ctx.restore();
 }
 
 function drawBall() {
@@ -384,8 +424,21 @@ function drawBall() {
 
 function drawHoop() {
   const court = COURTS[save.court];
-  ctx.strokeStyle = '#666'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(hoop.x + hoop.r + 8, hoop.y); ctx.lineTo(hoop.x + hoop.r + 8, H - 40); ctx.stroke();
+  const gy = groundY();
+  // стойка
+  ctx.strokeStyle = '#666'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(hoop.x + hoop.r + 8, hoop.y); ctx.lineTo(hoop.x + hoop.r + 8, gy); ctx.stroke();
+  // щит
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 3;
+  const boardX = hoop.x + hoop.r + 14, boardW = 10, boardH = 70;
+  ctx.fillRect(boardX, hoop.y - boardH / 2, boardW, boardH);
+  ctx.strokeRect(boardX, hoop.y - boardH / 2, boardW, boardH);
+  // внутренний квадрат
+  ctx.strokeStyle = '#DC143C'; ctx.lineWidth = 2;
+  ctx.strokeRect(boardX + 2, hoop.y - 15, boardW - 4, 30);
+  // кольцо
   ctx.strokeStyle = court.rim; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(hoop.x, hoop.y, hoop.r, 6, 0, 0, Math.PI * 2); ctx.stroke();
+  // сетка
   ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5;
   for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(hoop.x + i * (hoop.r / 3), hoop.y + 4); ctx.lineTo(hoop.x + i * (hoop.r / 4), hoop.y + 32); ctx.stroke(); }
   for (let j = 1; j <= 3; j++) { ctx.beginPath(); ctx.moveTo(hoop.x - hoop.r * (1 - j * 0.15), hoop.y + j * 9); ctx.lineTo(hoop.x + hoop.r * (1 - j * 0.15), hoop.y + j * 9); ctx.stroke(); }
@@ -394,8 +447,10 @@ function drawHoop() {
 function draw() {
   const court = COURTS[save.court];
   drawBackground(save.court);
-  ctx.fillStyle = court.floor; ctx.fillRect(0, H - 40, W, 40);
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, H - 20); ctx.lineTo(W, H - 20); ctx.stroke();
+  // земля
+  ctx.fillStyle = court.floor; ctx.fillRect(0, groundY(), W, GROUND);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, groundY() + 20); ctx.lineTo(W, groundY() + 20); ctx.stroke();
+  drawTrajectory();
   drawHoop(); drawPlayer(); drawBall(); drawConfetti();
 }
 
