@@ -21,8 +21,6 @@
   button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b35c00; }
   button.green { background: #28a745; box-shadow: 0 3px 0 #1c7a33; }
   button.gray { background: #666; box-shadow: 0 3px 0 #333; }
-  button.yellow { background: #FFD700; color: #000; box-shadow: 0 3px 0 #b39600; font-size: 22px; padding: 16px 40px; margin-top: 20px; }
-  button.yellow:active { box-shadow: 0 1px 0 #b39600; }
   .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .card { background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3); border-radius: 12px; padding: 10px 14px; margin: 4px; min-width: 110px; cursor: pointer; transition: 0.2s; }
   .card.selected { background: #ff8c00; border-color: #fff; }
@@ -36,6 +34,9 @@
   #loading { position: fixed; inset: 0; background: #0B1026; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
   #loading h1 { font-size: 42px; margin-bottom: 10px; }
   #loading p { font-size: 16px; opacity: 0.7; }
+  #loadBarWrap { width: 70%; max-width: 320px; height: 18px; background: rgba(255,255,255,0.15); border-radius: 9px; overflow: hidden; margin-top: 18px; }
+  #loadBar { width: 0%; height: 100%; background: linear-gradient(90deg, #FFD700, #FF8C00); border-radius: 9px; transition: width 0.05s linear; }
+  #loadPct { margin-top: 10px; font: bold 18px Arial; }
 </style>
 </head>
 <body>
@@ -49,8 +50,9 @@
 
 <div id="loading">
   <h1>🏀 Баскетбол</h1>
-  <p>Готовься к игре...</p>
-  <button class="yellow" onclick="startFromLoading()">Начать игру</button>
+  <p>Загрузка...</p>
+  <div id="loadBarWrap"><div id="loadBar"></div></div>
+  <div id="loadPct">0%</div>
 </div>
 
 <div id="menu" class="screen hidden">
@@ -238,7 +240,6 @@ function buffsText() {
   return s;
 }
 
-function startFromLoading() { loadingEl.classList.add('hidden'); showMenu(); }
 function showMenu() {
   mode = 'menu';
   menuEl.classList.remove('hidden'); goEl.classList.add('hidden'); shopEl.classList.add('hidden');
@@ -435,8 +436,7 @@ function drawBench(x, y) {
  function drawLamp(x, y) {
   ctx.strokeStyle = '#888'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 90); ctx.stroke();
-  ctx.fillStyle = '#FFD700';
-  ctx.beginPath(); ctx.arc(x, y - 95, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFD700'; ctx.beginPath(); ctx.arc(x, y - 95, 12, 0, Math.PI * 2); ctx.fill();
 }
 function drawBush(x, y) {
   ctx.fillStyle = '#2E8B57';
@@ -466,92 +466,4 @@ function drawBall() {
   ctx.save(); ctx.translate(ball.x, ball.y);
   ctx.beginPath(); ctx.arc(0, 0, ball.r, 0, Math.PI * 2); ctx.fillStyle = colors[0]; ctx.fill(); ctx.strokeStyle = colors[1]; ctx.lineWidth = 2; ctx.stroke();
   if (save.ball === 'basket') {
-    ctx.beginPath(); ctx.moveTo(-ball.r, 0); ctx.lineTo(ball.r, 0); ctx.moveTo(0, -ball.r); ctx.lineTo(0, ball.r); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, ball.r * 0.6, 0, Math.PI * 2); ctx.stroke();
-  } 
-     for (let i = 0; i < 5; i++) {
-      const a = i * (Math.PI * 2 / 5) - Math.PI / 2;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * ball.r * 0.75, Math.sin(a) * ball.r * 0.75, ball.r * 0.22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (save.ball === 'beach') {
-    for (let i = 0; i < 6; i++) {
-      const a = i * (Math.PI / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, ball.r, a, a + Math.PI / 6);
-      ctx.closePath();
-      ctx.fillStyle = i % 2 === 0 ? colors[0] : colors[1];
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
-    ctx.strokeStyle = colors[1];
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawHoop() {
-  const court = COURTS[save.court];
-  const gy = groundY();
-  ctx.strokeStyle = '#666'; ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(hoop.x + hoop.r + 8, hoop.y);
-  ctx.lineTo(hoop.x + hoop.r + 8, gy);
-  ctx.stroke();
-  // щит
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.strokeStyle = '#333'; ctx.lineWidth = 3;
-  const boardX = hoop.x + hoop.r + 14, boardW = 10, boardH = 70;
-  ctx.fillRect(boardX, hoop.y - boardH / 2, boardW, boardH);
-  ctx.strokeRect(boardX, hoop.y - boardH / 2, boardW, boardH);
-  ctx.strokeStyle = '#DC143C'; ctx.lineWidth = 2;
-  ctx.strokeRect(boardX + 2, hoop.y - 15, boardW - 4, 30);
-  // кольцо
-  ctx.strokeStyle = court.rim; ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.ellipse(hoop.x, hoop.y, hoop.r, 6, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  // сетка
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5;
-  for (let i = -3; i <= 3; i++) {
-    ctx.beginPath();
-    ctx.moveTo(hoop.x + i * (hoop.r / 3), hoop.y + 4);
-    ctx.lineTo(hoop.x + i * (hoop.r / 4), hoop.y + 32);
-    ctx.stroke();
-  }
-  for (let j = 1; j <= 3; j++) {
-    ctx.beginPath();
-    ctx.moveTo(hoop.x - hoop.r * (1 - j * 0.15), hoop.y + j * 9);
-    ctx.lineTo(hoop.x + hoop.r * (1 - j * 0.15), hoop.y + j * 9);
-    ctx.stroke();
-  }
-}
-
-function draw() {
-  const court = COURTS[save.court];
-  drawBackground(save.court);
-  // земля и грязь
-  ctx.fillStyle = court.floor; ctx.fillRect(0, groundY(), W, GROUND);
-  ctx.fillStyle = '#5a2d0c'; ctx.fillRect(0, groundY() + 20, W, GROUND - 20);
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(0, groundY() + 20); ctx.lineTo(W, groundY() + 20); ctx.stroke();
-  drawTrajectory();
-  drawHoop(); drawPlayer(); drawBall(); drawConfetti();
-}
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-
-setHoop();
-resetBall();
-loop();
-</script>
-</body>
-</html>
+    ctx.beginPath
